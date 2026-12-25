@@ -8,7 +8,6 @@ export const predictAdmission = async (req, res) => {
   try {
     const studentProfile = req.body;
 
-    // Validate essential fields
     if (!studentProfile.stream) {
       studentProfile.stream = 'PCM';
     }
@@ -21,17 +20,21 @@ export const predictAdmission = async (req, res) => {
     if (isDemoMode) {
       colleges = memoryStore.colleges;
     } else {
-      colleges = await College.find({}).lean();
+      // Exclude rejected records & apply stream pre-filter at DB level where applicable
+      colleges = await College.find({
+        verificationStatus: { $ne: 'Rejected' }
+      }).lean();
     }
 
-    const evaluations = colleges.map(college => evaluateCollegeMatch(college, studentProfile));
+    const activeColleges = colleges.filter(c => c.verificationStatus !== 'Rejected');
+    const evaluations = activeColleges.map(college => evaluateCollegeMatch(college, studentProfile));
 
-    // Sort by match score descending
     evaluations.sort((a, b) => b.matchScore - a.matchScore);
 
     const bestMatch = evaluations.filter(e => e.matchStatus === 'Best Match');
     const safeChoice = evaluations.filter(e => e.matchStatus === 'Safe Choice');
-    const potential = evaluations.filter(e => e.matchStatus === 'Potential Match');
+    const potential = evaluations.filter(e => e.matchStatus === 'Potential Match' && !e.requiresEligibilityVerification);
+    const needsVerification = evaluations.filter(e => e.requiresEligibilityVerification && e.matchStatus !== 'Not Eligible');
     const notEligible = evaluations.filter(e => e.matchStatus === 'Not Eligible');
     const eligible = evaluations.filter(e => e.matchStatus === 'Best Match' || e.matchStatus === 'Safe Choice' || e.matchStatus === 'Eligible');
 
@@ -42,14 +45,16 @@ export const predictAdmission = async (req, res) => {
         bestMatchCount: bestMatch.length,
         safeChoiceCount: safeChoice.length,
         potentialCount: potential.length,
+        needsVerificationCount: needsVerification.length,
         notEligibleCount: notEligible.length,
-        eligibleCount: eligible.length,
+        eligibleCount: eligible.length
       },
       results: {
         all: evaluations,
         bestMatch,
         safeChoice,
         potential,
+        needsVerification,
         notEligible,
         eligible
       },

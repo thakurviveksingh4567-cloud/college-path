@@ -1813,6 +1813,151 @@ export const sampleScholarships = [
     officialLink: "https://scholarships.gov.in",
     requiredDocuments: ["Caste Certificate", "Income Certificate", "Marksheet", "Fee Receipt", "Bank Passbook"],
     verifiedDate: "2026-11-10"
+  },
+  {
+    title: "INSPIRE Scholarship for Higher Education (SHE)",
+    slug: "inspire-she-dst-scholarship",
+    provider: "Department of Science and Technology (DST), Govt. of India",
+    type: "Government Central",
+    applicableStreams: ["PCM", "PCB"],
+    amountDetails: {
+      amount: "₹80,000 per year (₹60,000 stipend + ₹20,000 mentorship project)",
+      maxLumpsum: 80000,
+      isPerYear: true
+    },
+    eligibility: {
+      minClass12Percentage: 88,
+      maxFamilyIncomePerYear: 0,
+      categoriesEligible: ["General", "OBC-NCL", "SC", "ST", "EWS"],
+      gender: "All",
+      domicileState: "All India",
+      summary: "Top 1% students in Class 12 board examinations pursuing B.Sc./B.S./Int. M.Sc. in natural and basic sciences."
+    },
+    applicationPeriod: {
+      startDate: "2026-09-01",
+      deadline: "2026-11-30",
+      academicYear: "2026-2027",
+      status: "Active"
+    },
+    officialLink: "https://online-inspire.gov.in",
+    requiredDocuments: ["Class 12 Marksheet", "Endorsement Certificate", "Aadhaar Card", "College ID"],
+    verifiedDate: "2026-11-10"
+  },
+  {
+    title: "Prime Minister's Special Scholarship Scheme (PMSSS for J&K and Ladakh)",
+    slug: "pmsss-jk-ladakh-aicte",
+    provider: "AICTE & Ministry of Education, Govt. of India",
+    type: "Government Central",
+    applicableStreams: ["PCM", "PCB", "Commerce", "Arts"],
+    amountDetails: {
+      amount: "Up to ₹3,00,000 tuition fee waiver + ₹1,00,000 annual maintenance allowance",
+      maxLumpsum: 400000,
+      isPerYear: true
+    },
+    eligibility: {
+      minClass12Percentage: 60,
+      maxFamilyIncomePerYear: 800000,
+      categoriesEligible: ["General", "OBC-NCL", "SC", "ST", "EWS"],
+      gender: "All",
+      domicileState: "Jammu & Kashmir / Ladakh",
+      summary: "Domiciles of Jammu & Kashmir and Ladakh who passed 12th from JKBOSE/CBSE with annual family income below ₹8 Lakhs."
+    },
+    applicationPeriod: {
+      startDate: "2026-06-01",
+      deadline: "2026-12-20",
+      academicYear: "2026-2027",
+      status: "Active"
+    },
+    officialLink: "https://www.aicte-india.org",
+    requiredDocuments: ["Domicile Certificate", "Class 12 Marksheet", "Income Certificate", "Aadhaar"],
+    verifiedDate: "2026-11-10"
+  },
+  {
+    title: "Tata Capital Pankh Scholarship Programme",
+    slug: "tata-capital-pankh-scholarship",
+    provider: "Tata Capital Ltd.",
+    type: "Corporate CSR",
+    applicableStreams: ["All"],
+    amountDetails: {
+      amount: "Up to 80% of tuition fee (₹15,000 to ₹50,000 per year)",
+      maxLumpsum: 50000,
+      isPerYear: true
+    },
+    eligibility: {
+      minClass12Percentage: 60,
+      maxFamilyIncomePerYear: 250000,
+      categoriesEligible: ["General", "OBC-NCL", "SC", "ST", "EWS"],
+      gender: "All",
+      domicileState: "All India",
+      summary: "Class 12 passed students studying in undergraduate degree courses with family annual income less than or equal to ₹2.5 LPA."
+    },
+    applicationPeriod: {
+      startDate: "2026-08-01",
+      deadline: "2026-11-15",
+      academicYear: "2026-2027",
+      status: "Active"
+    },
+    officialLink: "https://www.tatacapital.com",
+    requiredDocuments: ["Class 12 Marksheet", "Income Proof", "Current Year Fee Receipt", "Bank Passbook"],
+    verifiedDate: "2026-11-10"
+  },
+  {
+    title: "HDFC Bank Parivartan's Badhte Kadam Scholarship",
+    slug: "hdfc-bank-badhte-kadam-scholarship",
+    provider: "HDFC Bank Parivartan",
+    type: "Corporate CSR",
+    applicableStreams: ["All"],
+    amountDetails: {
+      amount: "₹30,000 to ₹1,00,000 per year",
+      maxLumpsum: 100000,
+      isPerYear: true
+    },
+    eligibility: {
+      minClass12Percentage: 60,
+      maxFamilyIncomePerYear: 600000,
+      categoriesEligible: ["General", "OBC-NCL", "SC", "ST", "EWS"],
+      gender: "All",
+      domicileState: "All India",
+      summary: "Meritorious students from underprivileged backgrounds, single-parent homes, or persons with disabilities pursuing undergrad degrees."
+    },
+    applicationPeriod: {
+      startDate: "2026-07-15",
+      deadline: "2026-10-31",
+      academicYear: "2026-2027",
+      status: "Active"
+    },
+    officialLink: "https://www.hdfcbank.com",
+    requiredDocuments: ["Class 12 Marksheet", "Income Certificate", "Identity Proof", "Admission Letter"],
+    verifiedDate: "2026-11-10"
+  },
+  {
+    title: "Kotak Kanya Scholarship for Girl Students",
+    slug: "kotak-kanya-scholarship-girls",
+    provider: "Kotak Education Foundation",
+    type: "Corporate CSR",
+    applicableStreams: ["PCM", "PCB", "Commerce"],
+    amountDetails: {
+      amount: "₹1,50,000 per academic year until degree completion",
+      maxLumpsum: 150000,
+      isPerYear: true
+    },
+    eligibility: {
+      minClass12Percentage: 85,
+      maxFamilyIncomePerYear: 600000,
+      categoriesEligible: ["General", "OBC-NCL", "SC", "ST", "EWS"],
+      gender: "Female Only",
+      domicileState: "All India",
+      summary: "Meritorious girl students admitted to first-year professional undergraduate degree programs (Engineering, MBBS, Architecture, Design, Integrated LLB)."
+    },
+    applicationPeriod: {
+      startDate: "2026-08-01",
+      deadline: "2026-12-10",
+      academicYear: "2026-2027",
+      status: "Active"
+    },
+    officialLink: "https://kotakeducation.org",
+    requiredDocuments: ["Class 12 Marksheet", "NEET/JEE Scorecard", "Bonafide Certificate", "Income Certificate", "Aadhaar Card"],
+    verifiedDate: "2026-11-10"
   }
 ];
 
@@ -1940,24 +2085,5 @@ export const sampleUsers = [
     savedColleges: [
       { collegeId: "srcc-delhi-university", notes: "Dream college for B.Com (Hons)", applicationStatus: "Applied" }
     ]
-  },
-  {
-    name: "System Administrator",
-    email: "admin@collegepath.in",
-    password: "AdminPassword123!",
-    role: "admin",
-    profile: {
-      stream: "PCM",
-      class12Percentage: 90.0,
-      passingYear: 2020,
-      category: "General",
-      homeState: "Delhi",
-      preferredCourse: "All",
-      annualBudget: 500000,
-      needHostel: false,
-      preferredLocations: [],
-      entranceExams: { jeeMain: { taken: false }, cuet: { taken: false }, neet: { taken: false } }
-    },
-    savedColleges: []
   }
 ];

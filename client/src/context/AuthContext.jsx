@@ -49,20 +49,6 @@ export const DEMO_PROFILES = [
         neet: { taken: false }
       }
     }
-  },
-  {
-    name: "System Administrator",
-    label: "Platform Admin",
-    email: "admin@collegepath.in",
-    password: "AdminPassword123!",
-    badge: "Full Admin Privileges",
-    role: "admin",
-    profile: {
-      stream: "PCM",
-      class12Percentage: 90,
-      homeState: "Delhi",
-      annualBudget: 500000
-    }
   }
 ];
 
@@ -91,8 +77,14 @@ export const AuthProvider = ({ children }) => {
             localStorage.setItem('collegepath_user', JSON.stringify(res.user));
           }
         } catch (err) {
-          console.warn('[Auth] Remote profile fetch failed, using stored session:', err.message);
-          if (storedUser) {
+          const status = err.response?.status;
+          if (status === 401 || status === 403) {
+            localStorage.removeItem('collegepath_token');
+            localStorage.removeItem('collegepath_user');
+            setToken(null);
+            setUser(null);
+          } else if (storedUser) {
+            console.warn('[Auth] Remote profile fetch failed, using stored session:', err.message);
             try {
               setUser(JSON.parse(storedUser));
             } catch (e) {
@@ -151,7 +143,7 @@ export const AuthProvider = ({ children }) => {
       id: 'demo_' + demoIndex,
       name: demo.name,
       email: demo.email,
-      role: demo.role || 'student',
+      role: 'student',
       profile: demo.profile,
       savedColleges: demoIndex === 0 ? [
         { collegeId: 'uiet-panjab-university-chandigarh', notes: 'Top state college with high ROI', applicationStatus: 'Shortlisted' },
@@ -193,12 +185,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem('collegepath_token');
-    localStorage.removeItem('collegepath_user');
-    showToast('You have been signed out.', 'info');
+  const logout = async () => {
+    try {
+      if (token && !token.startsWith('demo_')) {
+        await authAPI.logout();
+      }
+    } catch {
+      // Ignore network error during logout; still clear client session
+    } finally {
+      setToken(null);
+      setUser(null);
+      localStorage.removeItem('collegepath_token');
+      localStorage.removeItem('collegepath_user');
+      showToast('You have been signed out.', 'info');
+    }
   };
 
   return (

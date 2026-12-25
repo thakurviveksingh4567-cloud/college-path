@@ -53,7 +53,7 @@ export const LoginPage = () => {
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
             <span>Fast Demo Sign-In (Instant Test Access)</span>
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {DEMO_PROFILES.map((p, idx) => (
               <button
                 key={p.email}

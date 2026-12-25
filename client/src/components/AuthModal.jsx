@@ -91,7 +91,7 @@ export const AuthModal = () => {
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
             1-Click Demo Profiles (Instant Sign In)
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {DEMO_PROFILES.map((p, idx) => (
               <button
                 key={p.email}

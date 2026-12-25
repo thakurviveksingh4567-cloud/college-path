@@ -3,16 +3,15 @@ import { Link } from 'react-router-dom';
 import { useSavedColleges } from '../context/SavedCollegesContext';
 import { useComparison } from '../context/ComparisonContext';
 import { MatchBadge } from './MatchBadge';
-import { 
-  MapPin, 
-  Award, 
-  IndianRupee, 
-  Briefcase, 
-  Check, 
-  Bookmark, 
-  Scale, 
+import {
+  MapPin,
+  IndianRupee,
+  Briefcase,
+  Bookmark,
+  Scale,
   ArrowRight,
   ShieldCheck,
+  Clock,
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
@@ -25,18 +24,24 @@ export const CollegeCard = ({ college, matchInfo }) => {
   const saved = isSaved(slug);
   const comparing = isComparing(slug);
 
-  // Extract key metrics
-  const minTuition = college.courses && college.courses.length > 0 
-    ? Math.min(...college.courses.map(c => c.tuitionFeePerYear || 0))
-    : (college.tuitionFeePerYear || 0);
+  // Extract key metrics truthfully (never show ₹0 when fee is unavailable)
+  const minTuition =
+    college.courses && college.courses.length > 0
+      ? Math.min(...college.courses.map(c => Number(c.tuitionFeePerYear)).filter(v => Number.isFinite(v) && v > 0))
+      : (typeof college.tuitionFeePerYear === 'number' && college.tuitionFeePerYear > 0
+          ? college.tuitionFeePerYear
+          : null);
 
-  const hostelCost = college.hostelFacilities?.feePerYear || college.hostelFeePerYear || 0;
-  const medianCTC = college.placements?.medianCTC ? `${college.placements.medianCTC} LPA` : (college.medianCTC || 'Not Available');
-  const nirfRank = college.accreditation?.nirfRank || college.nirfRank;
+  const effectiveTuition = Number.isFinite(minTuition) && minTuition > 0 ? minTuition : null;
+  const medianCTCVal = college.placements?.medianCTC ?? college.placementInfo?.medianCTC;
+  const medianCTC = medianCTCVal ? `${medianCTCVal} LPA` : 'Not Reported';
+  const nirfRank = college.accreditation?.nirfRank || college.accreditationDetails?.nirfRank || college.nirfRank;
+  const naacGrade = college.accreditation?.naacGrade || college.accreditationDetails?.naacGrade;
+  const verificationStatus = college.verificationStatus || 'Verified';
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card hover:shadow-soft-xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group">
-      
+
       {/* College Image Banner */}
       <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
         <img
@@ -52,9 +57,14 @@ export const CollegeCard = ({ college, matchInfo }) => {
           <span className="bg-navy-900/90 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-navy-700 backdrop-blur-xs">
             {college.collegeType}
           </span>
-          {college.accreditation?.naacGrade && (
+          {college.ownership && (
+            <span className="bg-purple-700/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">
+              {college.ownership}
+            </span>
+          )}
+          {naacGrade && (
             <span className="bg-blue-600/90 text-white text-[11px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">
-              NAAC {college.accreditation.naacGrade}
+              NAAC {naacGrade}
             </span>
           )}
         </div>
@@ -109,7 +119,6 @@ export const CollegeCard = ({ college, matchInfo }) => {
       {/* Card Body */}
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
-          {/* Match Info Badge if present */}
           {matchInfo && (
             <div className="mb-3">
               <MatchBadge status={matchInfo.matchStatus} score={matchInfo.matchScore} size="sm" />
@@ -122,28 +131,43 @@ export const CollegeCard = ({ college, matchInfo }) => {
               {college.name}
             </h3>
             <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-              {college.shortName} • Est. {college.establishedYear || 'N/A'}
+              {college.shortName}
+              {college.district ? ` • ${college.district}` : ''}
+              {college.establishedYear ? ` • Est. ${college.establishedYear}` : ''}
             </p>
           </Link>
 
-          {/* Popular Courses Pills */}
+          {/* Popular Courses or Exam Pills */}
           <div className="mt-3 flex flex-wrap gap-1">
-            {(college.courses || []).slice(0, 3).map((c, i) => (
-              <span
-                key={i}
-                className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded border border-slate-200/60"
-              >
-                {c.name.split(' ')[0]} {c.name.includes('CSE') ? 'CSE' : (c.name.includes('AI') ? 'AI' : c.degree)}
-              </span>
-            ))}
-            {(college.courses || []).length > 3 && (
-              <span className="text-[10px] text-slate-400 font-medium px-1 py-0.5">
-                +{college.courses.length - 3} more
+            {(college.courses || []).length > 0 ? (
+              <>
+                {college.courses.slice(0, 3).map((c, i) => (
+                  <span
+                    key={i}
+                    className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded border border-slate-200/60"
+                  >
+                    {c.name.split(' ')[0]} {c.name.includes('CSE') ? 'CSE' : (c.name.includes('AI') ? 'AI' : c.degree)}
+                  </span>
+                ))}
+                {college.courses.length > 3 && (
+                  <span className="text-[10px] text-slate-400 font-medium px-1 py-0.5">
+                    +{college.courses.length - 3} more
+                  </span>
+                )}
+              </>
+            ) : (college.streamsSupported || []).length > 0 ? (
+              college.streamsSupported.slice(0, 4).map((st, i) => (
+                <span key={i} className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded border border-slate-200/60">
+                  {st}
+                </span>
+              ))
+            ) : (
+              <span className="bg-slate-50 text-slate-500 text-[10px] font-medium px-2 py-0.5 rounded border border-slate-200/60">
+                Program details pending verification
               </span>
             )}
           </div>
 
-          {/* Match Reason highlights if in Predictor mode */}
           {matchInfo && matchInfo.reasons && matchInfo.reasons.length > 0 && (
             <div className="mt-3 pt-3 border-t border-slate-100 space-y-1">
               {matchInfo.reasons.slice(0, 2).map((r, idx) => (
@@ -166,8 +190,14 @@ export const CollegeCard = ({ college, matchInfo }) => {
             <div>
               <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Tuition / Year</span>
               <span className="font-bold text-navy-900 flex items-center">
-                <IndianRupee className="w-3 h-3 text-slate-400" />
-                {typeof minTuition === 'number' ? minTuition.toLocaleString('en-IN') : minTuition}
+                {effectiveTuition !== null ? (
+                  <>
+                    <IndianRupee className="w-3 h-3 text-slate-400" />
+                    {effectiveTuition.toLocaleString('en-IN')}
+                  </>
+                ) : (
+                  <span className="text-slate-500 font-semibold">Not Available</span>
+                )}
               </span>
             </div>
             <div>
@@ -182,10 +212,27 @@ export const CollegeCard = ({ college, matchInfo }) => {
 
         {/* Card Footer Actions */}
         <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 text-[11px] text-slate-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-            <span>Verified 2026</span>
-          </div>
+          {verificationStatus === 'Verified' ? (
+            <div className="flex items-center gap-1 text-[11px] text-emerald-700 font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Verified</span>
+            </div>
+          ) : verificationStatus === 'Needs Review' ? (
+            <div className="flex items-center gap-1 text-[11px] text-orange-700 font-semibold">
+              <AlertCircle className="w-3.5 h-3.5 text-orange-600" />
+              <span>Needs Review</span>
+            </div>
+          ) : verificationStatus === 'Rejected' ? (
+            <div className="flex items-center gap-1 text-[11px] text-rose-700 font-semibold">
+              <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+              <span>Rejected</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-[11px] text-amber-700 font-semibold">
+              <Clock className="w-3.5 h-3.5 text-amber-600" />
+              <span>Pending Verification</span>
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <Link

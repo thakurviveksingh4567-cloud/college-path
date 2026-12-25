@@ -1,6 +1,7 @@
 /**
  * Rule-based Recommendation & Eligibility Predictor Engine for Indian Colleges
  * Evaluates student Class 12 marks, Stream, JEE Main / CUET scores, Category, Domicile, Budget, and College Preference.
+ * Supports both detailed course-level entries and expanded All-India directory colleges where course cutoffs may require verification.
  */
 
 export const evaluateCollegeMatch = (college, studentProfile) => {
@@ -27,8 +28,112 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
   let bestCourseMatch = null;
   let highestScore = 0;
 
+  const collegeCourses = Array.isArray(college.courses) ? college.courses : [];
+  const isGov = [
+    'IIT',
+    'NIT',
+    'IIIT',
+    'Central University',
+    'State Government',
+    'Government College',
+    'Government University'
+  ].includes(college.collegeType) || college.ownership === 'Government';
+  const isPriv = !isGov;
+
+  // Handle expanded-directory colleges that have not yet had course-level cutoffs verified
+  if (collegeCourses.length === 0) {
+    let score = 50;
+    let requiresEligibilityVerification = true;
+
+    const supportedStreams = Array.isArray(college.streamsSupported) ? college.streamsSupported : [];
+    const streamMatch = supportedStreams.length === 0 || supportedStreams.includes(stream);
+    if (streamMatch) {
+      score += 10;
+      reasons.push(`Institution stream alignment checked (${stream}). Detailed course-level cutoffs require verification.`);
+    } else {
+      score -= 15;
+      warnings.push(`Stream mismatch: Listed streams (${supportedStreams.join('/')}) differ from ${stream}.`);
+    }
+
+    const tuition = typeof college.tuitionFeePerYear === 'number' ? college.tuitionFeePerYear : null;
+    const hostel = needHostel && typeof college.hostelFeePerYear === 'number' ? college.hostelFeePerYear : 0;
+    if (annualBudget > 0 && tuition !== null) {
+      const total = tuition + hostel;
+      if (total <= annualBudget) {
+        score += 10;
+        reasons.push(`Estimated tuition fits within your ₹${Number(annualBudget).toLocaleString('en-IN')} budget.`);
+      } else {
+        score -= 10;
+        warnings.push(`Budget Notice: Annual fee (₹${total.toLocaleString('en-IN')}) exceeds your budget.`);
+      }
+    } else {
+      warnings.push('Fee & course-level eligibility details require verification from official portal.');
+    }
+
+    if (collegePreference === 'Government') {
+      if (isGov) {
+        score += 8;
+        reasons.push('Matches your preference for Government / Public institutions.');
+      } else {
+        score -= 10;
+        warnings.push('Institution Type: Private / Autonomous (you selected Government preference).');
+      }
+    } else if (collegePreference === 'Private') {
+      if (isPriv) {
+        score += 8;
+        reasons.push('Matches your preference for Private / Deemed / Autonomous institutions.');
+      } else {
+        score -= 10;
+        warnings.push('Institution Type: Government (you selected Private preference).');
+      }
+    }
+
+    if (homeState && college.location?.state?.toLowerCase() === homeState.toLowerCase()) {
+      score += 8;
+      reasons.push(`Located in your home state (${homeState}).`);
+    }
+
+    const clamped = Math.min(Math.max(score, 25), 85);
+    const status = streamMatch ? 'Potential Match' : 'Not Eligible';
+    const badgeColor = streamMatch ? 'amber' : 'red';
+
+    return {
+      collegeId: college.slug || college._id,
+      collegeName: college.name,
+      shortName: college.shortName,
+      collegeType: college.collegeType,
+      ownership: college.ownership || (isGov ? 'Government' : 'Private'),
+      city: college.location?.city,
+      state: college.location?.state,
+      verificationStatus: college.verificationStatus || 'Pending',
+      requiresEligibilityVerification,
+      matchStatus: status,
+      badgeColor,
+      matchScore: clamped,
+      matchedCourse: 'Further Eligibility Verification Required',
+      tuitionFeePerYear: tuition !== null ? `₹${tuition.toLocaleString('en-IN')}` : 'Not Available',
+      hostelFeePerYear: typeof college.hostelFeePerYear === 'number'
+        ? `₹${college.hostelFeePerYear.toLocaleString('en-IN')}`
+        : 'Not Available',
+      medianCTC: (college.placements?.medianCTC || college.placementInfo?.medianCTC)
+        ? `${college.placements?.medianCTC || college.placementInfo?.medianCTC} LPA`
+        : 'Not Reported / N/A',
+      highestCTC: (college.placements?.highestCTC || college.placementInfo?.highestCTC)
+        ? `${college.placements?.highestCTC || college.placementInfo?.highestCTC} LPA`
+        : 'Not Reported / N/A',
+      nirfRank: college.accreditation?.nirfRank ? `#${college.accreditation.nirfRank}` : 'Not Ranked',
+      reasons,
+      warnings,
+      lastVerifiedDate: college.lastVerifiedDate || college.verificationDate || 'Pending Verification',
+      admissionYear: '2026-2027',
+      officialWebsite: college.officialLinks?.website || null,
+      admissionPortal: college.officialLinks?.admissionPortal || college.officialLinks?.website || null,
+      disclaimer: 'DISCLAIMER: Recommendations and admission probabilities are strictly rule-based estimates using previous session counselling cutoff trends. They DO NOT guarantee admission. Official seat allocation is determined solely by authorized counselling bodies (e.g., JoSAA, CSAS, State CETs) based on live verified merit ranks.'
+    };
+  }
+
   // Evaluate each course offered by the college
-  const relevantCourses = college.courses.filter(course => {
+  const relevantCourses = collegeCourses.filter(course => {
     if (!preferredCourse || preferredCourse === 'All' || preferredCourse === 'any') return true;
     const pCourseLower = preferredCourse.toLowerCase();
     const cNameLower = course.name.toLowerCase();
@@ -41,10 +146,7 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
       (pCourseLower.includes('b.com') && cNameLower.includes('b.com'));
   });
 
-  const coursesToEvaluate = relevantCourses.length > 0 ? relevantCourses : college.courses;
-
-  const isGov = ['IIT', 'NIT', 'IIIT', 'Central University', 'State Government'].includes(college.collegeType);
-  const isPriv = ['Deemed University', 'Top Private'].includes(college.collegeType);
+  const coursesToEvaluate = relevantCourses.length > 0 ? relevantCourses : collegeCourses;
 
   for (const course of coursesToEvaluate) {
     let courseScore = 40;
@@ -54,8 +156,8 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
     // 1. Stream Check
     const reqStreams = course.streamRequired || [];
     const streamAllowed = reqStreams.length === 0 ||
-      reqStreams.includes(stream) || 
-      reqStreams.includes('Any') || 
+      reqStreams.includes(stream) ||
+      reqStreams.includes('Any') ||
       reqStreams.includes('All');
 
     if (!streamAllowed) {
@@ -78,7 +180,7 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
       courseReasons.push(`Class 12 Marks: Your score of ${class12Percentage}% exceeds the minimum requirement of ${minPercentage}%.`);
       courseScore += 20;
       if (class12Percentage >= minPercentage + 8) {
-        courseScore += 5; // Extra cushion for safe choice
+        courseScore += 5;
       }
     } else if (class12Percentage >= minPercentage - 3) {
       courseWarnings.push(`Borderline Class 12 score: ${class12Percentage}% is slightly below standard ${minPercentage}%, check university concession norms.`);
@@ -107,7 +209,6 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
     for (const exam of course.acceptedExams || []) {
       const eName = exam.examName.toLowerCase();
 
-      // Check JEE Main
       if (eName.includes('jee main') || eName.includes('jee')) {
         if (jeeInfo?.taken && typeof jeeInfo.percentile === 'number') {
           hasRelevantExam = true;
@@ -130,7 +231,6 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
         }
       }
 
-      // Check CUET UG
       if (eName.includes('cuet')) {
         if (cuetInfo?.taken && (typeof cuetInfo.score === 'number' || typeof cuetInfo.percentile === 'number')) {
           hasRelevantExam = true;
@@ -151,7 +251,6 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
         }
       }
 
-      // Direct / Merit based check
       if (eName.includes('merit') || eName.includes('direct') || eName.includes('12th')) {
         hasRelevantExam = true;
         if (class12Percentage >= (exam.expectedPercentileGeneral || 70)) {
@@ -213,7 +312,7 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
 
     // Location preference bonus
     if (preferredLocations && preferredLocations.length > 0) {
-      const stateMatch = preferredLocations.some(loc => 
+      const stateMatch = preferredLocations.some(loc =>
         college.location?.state?.toLowerCase().includes(loc.toLowerCase()) ||
         college.location?.city?.toLowerCase().includes(loc.toLowerCase())
       );
@@ -234,7 +333,6 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
   }
 
   // Determine Overall Match Status
-  // Categories: 'Best Match', 'Safe Choice', 'Potential Match', 'Not Eligible'
   let matchStatus = 'Not Eligible';
   let badgeColor = 'red';
 
@@ -258,30 +356,31 @@ export const evaluateCollegeMatch = (college, studentProfile) => {
       badgeColor = 'amber';
       reasons.push('Can be considered in subsequent spot rounds, institutional quota, or sliding seats.');
     }
-  } else if (isStreamEligible && !isAcademicEligible) {
-    matchStatus = 'Not Eligible';
-    badgeColor = 'red';
   } else {
     matchStatus = 'Not Eligible';
     badgeColor = 'red';
   }
 
   const finalMatchPercentage = Math.min(Math.max(highestScore, 20), 98);
+  const requiresVerification = college.verificationStatus && college.verificationStatus !== 'Verified';
 
   return {
     collegeId: college.slug || college._id,
     collegeName: college.name,
     shortName: college.shortName,
     collegeType: college.collegeType,
+    ownership: college.ownership || (isGov ? 'Government' : 'Private'),
     city: college.location?.city,
     state: college.location?.state,
+    verificationStatus: college.verificationStatus || 'Verified',
+    requiresEligibilityVerification: Boolean(requiresVerification),
     matchStatus,
     badgeColor,
     matchScore: finalMatchPercentage,
-    matchedCourse: bestCourseMatch ? bestCourseMatch.name : (college.courses[0]?.name || 'All Programs'),
-    tuitionFeePerYear: bestCourseMatch?.tuitionFeePerYear 
+    matchedCourse: bestCourseMatch ? bestCourseMatch.name : (collegeCourses[0]?.name || 'All Programs'),
+    tuitionFeePerYear: bestCourseMatch?.tuitionFeePerYear
       ? (typeof bestCourseMatch.tuitionFeePerYear === 'number' ? `₹${bestCourseMatch.tuitionFeePerYear.toLocaleString('en-IN')}` : bestCourseMatch.tuitionFeePerYear)
-      : (college.courses[0]?.tuitionFeePerYear ? `₹${college.courses[0].tuitionFeePerYear.toLocaleString('en-IN')}` : 'Not Available'),
+      : (collegeCourses[0]?.tuitionFeePerYear ? `₹${collegeCourses[0].tuitionFeePerYear.toLocaleString('en-IN')}` : 'Not Available'),
     hostelFeePerYear: college.hostelFacilities?.available
       ? (college.hostelFacilities?.feePerYear ? `₹${college.hostelFacilities.feePerYear.toLocaleString('en-IN')}` : 'Available on Request')
       : 'Hostel Not Available',

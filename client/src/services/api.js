@@ -15,7 +15,6 @@ const api = axios.create({
   timeout: 15000,
 });
 
-
 // Intercept to add token
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('collegepath_token');
@@ -33,22 +32,55 @@ export const collegeAPI = {
       return res.data;
     } catch (err) {
       console.warn('[API Warning] College API fallback active:', err.message);
-      // Fallback filter
       let list = [...SAMPLE_COLLEGES];
       if (params.search) {
         const q = params.search.toLowerCase();
-        list = list.filter(c => c.name.toLowerCase().includes(q) || c.location.city.toLowerCase().includes(q) || c.location.state.toLowerCase().includes(q));
+        list = list.filter(c =>
+          c.name.toLowerCase().includes(q) ||
+          c.location.city.toLowerCase().includes(q) ||
+          c.location.state.toLowerCase().includes(q)
+        );
       }
       if (params.state && params.state !== 'All' && params.state !== 'All States') {
         list = list.filter(c => c.location.state.toLowerCase() === params.state.toLowerCase());
       }
+      if (params.city && params.city !== 'All' && params.city !== 'All Cities') {
+        list = list.filter(c => c.location.city.toLowerCase().includes(params.city.toLowerCase()));
+      }
       if (params.collegeType && params.collegeType !== 'All') {
         list = list.filter(c => c.collegeType.toLowerCase() === params.collegeType.toLowerCase());
+      }
+      if (params.ownership && params.ownership !== 'All') {
+        list = list.filter(c => (c.ownership || 'Private').toLowerCase() === params.ownership.toLowerCase());
       }
       if (params.course && params.course !== 'All' && params.course !== 'All Courses') {
         list = list.filter(c => c.courses.some(crs => crs.name.toLowerCase().includes(params.course.toLowerCase())));
       }
-      return { success: true, count: list.length, data: list, isFallback: true };
+      const page = Number(params.page) || 1;
+      const limit = Number(params.limit) || 50;
+      const total = list.length;
+      const start = (page - 1) * limit;
+      return {
+        success: true,
+        count: total,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        data: list.slice(start, start + limit),
+        isFallback: true
+      };
+    }
+  },
+
+  getCollegesMeta: async (state) => {
+    try {
+      const res = await api.get('/colleges/meta', { params: state ? { state } : {} });
+      return res.data;
+    } catch {
+      const states = [...new Set(SAMPLE_COLLEGES.map(c => c.location.state))].sort();
+      const cities = [...new Set(SAMPLE_COLLEGES.map(c => c.location.city))].sort();
+      return { success: true, data: { states, cities, totalCount: SAMPLE_COLLEGES.length } };
     }
   },
 
@@ -68,7 +100,7 @@ export const collegeAPI = {
     try {
       const res = await api.post('/colleges/compare', { slugs });
       return res.data;
-    } catch (err) {
+    } catch {
       const list = SAMPLE_COLLEGES.filter(c => slugs.includes(c.slug));
       return { success: true, count: list.length, data: list };
     }
@@ -81,6 +113,49 @@ export const collegeAPI = {
 
   updateCollege: async (slug, data) => {
     const res = await api.put(`/colleges/${slug}`, data);
+    return res.data;
+  },
+
+  verifyCollege: async (slug, payload) => {
+    const res = await api.patch(`/colleges/admin/${slug}/verify`, payload);
+    return res.data;
+  },
+
+  getAdminStats: async () => {
+    const res = await api.get('/colleges/admin/stats');
+    return res.data;
+  },
+
+  getImportHistory: async () => {
+    const res = await api.get('/colleges/admin/imports');
+    return res.data;
+  },
+
+  previewImport: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.post('/colleges/admin/import/preview', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return res.data;
+  },
+
+  importColleges: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.post('/colleges/admin/import', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return res.data;
+  },
+
+  downloadImportTemplate: async () => {
+    const res = await api.get('/colleges/admin/import-template', { responseType: 'blob' });
+    return res.data;
+  },
+
+  exportColleges: async (params = {}) => {
+    const res = await api.get('/colleges/admin/export', { params, responseType: 'blob' });
     return res.data;
   },
 
@@ -102,7 +177,6 @@ export const recommendationAPI = {
       return res.data;
     } catch (err) {
       console.warn('[API Warning] Predictor local evaluation fallback:', err.message);
-      // Run quick local prediction if server unreachable
       const marks = profile.class12Percentage || 75;
       const stream = profile.stream || 'PCM';
       const pref = profile.collegePreference || 'All';
@@ -154,6 +228,8 @@ export const recommendationAPI = {
           collegeType: c.collegeType,
           city: c.location.city,
           state: c.location.state,
+          verificationStatus: c.verificationStatus || 'Verified',
+          requiresEligibilityVerification: false,
           matchStatus: status,
           badgeColor,
           matchScore: score,
@@ -186,6 +262,7 @@ export const recommendationAPI = {
           bestMatchCount: bestMatch.length,
           safeChoiceCount: safeChoice.length,
           potentialCount: potential.length,
+          needsVerificationCount: 0,
           notEligibleCount: notEligible.length,
           eligibleCount: eligible.length
         },
@@ -194,6 +271,7 @@ export const recommendationAPI = {
           bestMatch,
           safeChoice,
           potential,
+          needsVerification: [],
           notEligible,
           eligible
         },
@@ -208,7 +286,7 @@ export const scholarshipAPI = {
     try {
       const res = await api.get('/scholarships', { params });
       return res.data;
-    } catch (err) {
+    } catch {
       return { success: true, count: SAMPLE_SCHOLARSHIPS.length, data: SAMPLE_SCHOLARSHIPS };
     }
   }
@@ -219,7 +297,7 @@ export const calendarAPI = {
     try {
       const res = await api.get('/calendar', { params });
       return res.data;
-    } catch (err) {
+    } catch {
       return { success: true, count: SAMPLE_ADMISSION_EVENTS.length, data: SAMPLE_ADMISSION_EVENTS };
     }
   }
@@ -233,6 +311,11 @@ export const authAPI = {
 
   login: async (payload) => {
     const res = await api.post('/auth/login', payload);
+    return res.data;
+  },
+
+  logout: async () => {
+    const res = await api.post('/auth/logout');
     return res.data;
   },
 

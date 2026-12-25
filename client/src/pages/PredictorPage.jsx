@@ -591,6 +591,7 @@ export const PredictorPage = () => {
                 { id: 'bestMatch', label: `Best Matches (${results.summary.bestMatchCount || results.results.bestMatch?.length || 0})` },
                 { id: 'safeChoice', label: `Safe Choices (${results.summary.safeChoiceCount || results.results.safeChoice?.length || 0})` },
                 { id: 'potential', label: `Potential / Target (${results.summary.potentialCount})` },
+                { id: 'needsVerification', label: `Needs Eligibility Verification (${results.summary.needsVerificationCount || results.results.needsVerification?.length || 0})` },
                 { id: 'all', label: `All Evaluated (${results.summary.totalEvaluated})` },
                 { id: 'notEligible', label: `Not Eligible (${results.summary.notEligibleCount})` }
               ].map((tab) => (

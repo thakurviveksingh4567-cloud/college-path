@@ -1,0 +1,12 @@
+[
+  {
+    "name": "TestCollege JSON Alpha",
+    "state": "Maharashtra",
+    "city": "Pune",
+    "district": "Pune",
+    "ownership": "Private",
+    "aisheCode": "TEST-JSON-001",
+    "website": "https://testcollege-alpha.example.com",
+    "sourceUrl": "https://source.example.com/alpha"
+  }
+]

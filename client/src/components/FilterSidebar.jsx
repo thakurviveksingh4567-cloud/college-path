@@ -1,15 +1,36 @@
 import React from 'react';
-import { INDIAN_STATES, POPULAR_COURSES, COLLEGE_TYPES, STREAMS } from '../data/mockData';
-import { Filter, RotateCcw, Search, IndianRupee } from 'lucide-react';
+import {
+  INDIAN_STATES,
+  POPULAR_COURSES,
+  COLLEGE_TYPES,
+  OWNERSHIP_TYPES,
+  ENTRANCE_EXAMS,
+  ACCREDITATION_FILTERS
+} from '../data/mockData';
+import { Filter, RotateCcw } from 'lucide-react';
 
-export const FilterSidebar = ({ filters, setFilters, onReset, totalCount }) => {
+export const FilterSidebar = ({ filters, setFilters, onReset, totalCount, meta }) => {
   const handleChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters(prev => {
+      const next = { ...prev, [key]: value, page: 1 };
+      if (key === 'state') {
+        next.city = 'All Cities';
+      }
+      return next;
+    });
   };
 
+  const statesList = meta?.states && meta.states.length > 0
+    ? ['All States', ...meta.states]
+    : INDIAN_STATES;
+
+  const citiesList = meta?.cities && meta.cities.length > 0
+    ? ['All Cities', ...meta.cities]
+    : ['All Cities'];
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-card space-y-6">
-      
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-card space-y-5">
+
       {/* Header */}
       <div className="flex items-center justify-between pb-4 border-b border-slate-100">
         <div className="flex items-center gap-2">
@@ -51,70 +72,153 @@ export const FilterSidebar = ({ filters, setFilters, onReset, totalCount }) => {
         </div>
       </div>
 
-      {/* State / Location */}
+      {/* State / Territory */}
       <div>
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-          State / Territory
+          State / Union Territory
         </label>
         <select
           value={filters.state || 'All States'}
           onChange={(e) => handleChange('state', e.target.value)}
           className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
         >
-          {INDIAN_STATES.map((state) => (
-            <option key={state} value={state}>
-              {state}
-            </option>
+          {statesList.map((state) => (
+            <option key={state} value={state}>{state}</option>
           ))}
         </select>
       </div>
 
-      {/* Course Filter */}
+      {/* City & District Filters */}
+      <div className="grid grid-cols-1 gap-3">
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            City
+          </label>
+          <select
+            value={filters.city || 'All Cities'}
+            onChange={(e) => handleChange('city', e.target.value)}
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+          >
+            {citiesList.map((city) => (
+              <option key={city} value={city}>{city}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            District
+          </label>
+          <input
+            type="text"
+            value={filters.district || ''}
+            onChange={(e) => handleChange('district', e.target.value)}
+            placeholder="e.g. Guntur, Solan, Nagpur"
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+          />
+        </div>
+      </div>
+
+      {/* College Ownership */}
       <div>
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-          Target Course
+          Ownership Type
         </label>
         <select
-          value={filters.course || 'All Courses'}
-          onChange={(e) => handleChange('course', e.target.value)}
+          value={filters.ownership || 'All'}
+          onChange={(e) => handleChange('ownership', e.target.value)}
           className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
         >
-          {POPULAR_COURSES.map((course) => (
-            <option key={course} value={course}>
-              {course}
-            </option>
+          {OWNERSHIP_TYPES.map((own) => (
+            <option key={own} value={own}>{own === 'All' ? 'All Ownerships' : own}</option>
           ))}
         </select>
       </div>
 
-      {/* College Type */}
+      {/* Course & Specialization */}
+      <div className="space-y-3">
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Target Course
+          </label>
+          <select
+            value={filters.course || 'All Courses'}
+            onChange={(e) => handleChange('course', e.target.value)}
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+          >
+            {POPULAR_COURSES.map((course) => (
+              <option key={course} value={course}>{course}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Specialization
+          </label>
+          <input
+            type="text"
+            value={filters.specialization || ''}
+            onChange={(e) => handleChange('specialization', e.target.value)}
+            placeholder="e.g. AI, Data Science, Finance"
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+          />
+        </div>
+      </div>
+
+      {/* Institution Type */}
       <div>
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
           Institution Type
         </label>
-        <div className="space-y-1.5">
+        <select
+          value={filters.collegeType || 'All'}
+          onChange={(e) => handleChange('collegeType', e.target.value)}
+          className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+        >
           {COLLEGE_TYPES.map((type) => (
-            <label
-              key={type}
-              className="flex items-center gap-2 text-xs text-slate-700 hover:text-navy-900 cursor-pointer font-medium"
-            >
-              <input
-                type="radio"
-                name="collegeType"
-                checked={filters.collegeType === type}
-                onChange={() => handleChange('collegeType', type)}
-                className="w-3.5 h-3.5 text-blue-600 focus:ring-blue-500 border-slate-300"
-              />
-              <span>{type}</span>
-            </label>
+            <option key={type} value={type}>{type === 'All' ? 'All Institution Types' : type}</option>
           ))}
+        </select>
+      </div>
+
+      {/* Entrance Exam & Accreditation */}
+      <div className="grid grid-cols-1 gap-3">
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Entrance Exam
+          </label>
+          <select
+            value={filters.exam || 'All'}
+            onChange={(e) => handleChange('exam', e.target.value)}
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+          >
+            {ENTRANCE_EXAMS.map((ex) => (
+              <option key={ex} value={ex}>{ex === 'All' ? 'Any Entrance Exam' : ex}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Accreditation / Approval
+          </label>
+          <select
+            value={filters.accreditation || 'All'}
+            onChange={(e) => handleChange('accreditation', e.target.value)}
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+          >
+            {ACCREDITATION_FILTERS.map((acc) => (
+              <option key={acc} value={acc}>{acc === 'All' ? 'Any Accreditation' : acc}</option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Max Annual Fee Slider */}
+      {/* Max Annual Tuition Fee Slider */}
       <div>
         <div className="flex items-center justify-between text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-          <span>Max Tuition Fee / Year</span>
+          <span>Max Tuition / Year</span>
           <span className="text-blue-600 font-bold normal-case">
             {filters.maxFee ? `₹${Number(filters.maxFee).toLocaleString('en-IN')}` : 'Any Budget'}
           </span>
@@ -135,6 +239,53 @@ export const FilterSidebar = ({ filters, setFilters, onReset, totalCount }) => {
         </div>
       </div>
 
+      {/* Max Hostel Fee Slider */}
+      <div>
+        <div className="flex items-center justify-between text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+          <span>Max Hostel / Year</span>
+          <span className="text-blue-600 font-bold normal-case">
+            {filters.maxHostelFee ? `₹${Number(filters.maxHostelFee).toLocaleString('en-IN')}` : 'Any'}
+          </span>
+        </div>
+        <input
+          type="range"
+          min="20000"
+          max="250000"
+          step="10000"
+          value={filters.maxHostelFee || 250000}
+          onChange={(e) => handleChange('maxHostelFee', e.target.value)}
+          className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
+        />
+      </div>
+
+      {/* Verification Status Filter */}
+      <div>
+        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+          Verification Status
+        </label>
+        <select
+          value={filters.verificationStatus || 'All'}
+          onChange={(e) => handleChange('verificationStatus', e.target.value)}
+          className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+        >
+          <option value="All">All Statuses</option>
+          <option value="Verified">Verified Only</option>
+          <option value="Pending">Pending Verification</option>
+          <option value="Needs Review">Needs Review</option>
+        </select>
+      </div>
+
+      {/* Placement Information Toggle */}
+      <label className="flex items-center gap-2 text-xs text-slate-700 font-semibold cursor-pointer">
+        <input
+          type="checkbox"
+          checked={Boolean(filters.hasPlacements)}
+          onChange={(e) => handleChange('hasPlacements', e.target.checked)}
+          className="w-4 h-4 text-blue-600 rounded border-slate-300"
+        />
+        <span>Only with Placement Data</span>
+      </label>
+
       {/* Sort By */}
       <div>
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
@@ -146,9 +297,11 @@ export const FilterSidebar = ({ filters, setFilters, onReset, totalCount }) => {
           className="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
         >
           <option value="nirf">NIRF Ranking (Top First)</option>
-          <option value="placement">Highest Median CTC</option>
-          <option value="fee-low-high">Annual Fee (Low to High)</option>
+          <option value="fee-low-high">Tuition Fee (Low to High)</option>
+          <option value="fee-high-low">Tuition Fee (High to Low)</option>
           <option value="name">College Name (A-Z)</option>
+          <option value="placement">Highest Median CTC</option>
+          <option value="quality">Data Quality Score</option>
         </select>
       </div>
 

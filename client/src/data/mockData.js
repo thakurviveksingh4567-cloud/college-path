@@ -1,22 +1,42 @@
 // Frontend Fallback Data & Constants
 export const INDIAN_STATES = [
   "All States",
-  "Punjab",
-  "Uttar Pradesh",
-  "Delhi",
-  "Haryana",
-  "Chandigarh",
-  "Rajasthan",
-  "Maharashtra",
-  "Karnataka",
-  "Tamil Nadu",
-  "West Bengal",
-  "Gujarat",
-  "Kerala",
-  "Telangana",
-  "Madhya Pradesh",
+  "Andaman and Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
   "Bihar",
-  "Uttarakhand"
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal"
 ];
 
 export const POPULAR_COURSES = [
@@ -36,12 +56,56 @@ export const POPULAR_COURSES = [
 
 export const COLLEGE_TYPES = [
   "All",
+  "Private University",
+  "Private Engineering",
+  "Private Management",
+  "Private Arts & Commerce",
+  "Private Degree",
+  "Deemed University",
+  "Autonomous College",
+  "Top Private",
   "IIT",
   "NIT",
   "Central University",
   "State Government",
-  "Deemed University",
-  "Top Private"
+  "Government College",
+  "Government University"
+];
+
+export const OWNERSHIP_TYPES = [
+  "All",
+  "Private",
+  "Government",
+  "Public-Private",
+  "Deemed",
+  "Autonomous"
+];
+
+export const ENTRANCE_EXAMS = [
+  "All",
+  "JEE Main",
+  "CUET",
+  "BITSAT",
+  "NEET",
+  "MHT-CET",
+  "KCET",
+  "COMEDK UGET",
+  "AP EAPCET",
+  "WBJEE",
+  "VITEEE",
+  "SRMJEEE",
+  "Direct/Merit"
+];
+
+export const ACCREDITATION_FILTERS = [
+  "All",
+  "NAAC",
+  "A++",
+  "A+",
+  "NIRF",
+  "UGC",
+  "AICTE",
+  "NBA"
 ];
 
 export const STREAMS = [

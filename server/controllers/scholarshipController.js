@@ -5,7 +5,7 @@ import { memoryStore, getDBStatus } from '../config/db.js';
 // @route   GET /api/scholarships
 export const getScholarships = async (req, res) => {
   try {
-    const { stream, category, gender, search, maxIncome } = req.query;
+    const { stream, category, gender, search, maxIncome, type } = req.query;
     const { isDemoMode } = getDBStatus();
 
     let list = isDemoMode ? [...memoryStore.scholarships] : await Scholarship.find({}).lean();
@@ -19,9 +19,13 @@ export const getScholarships = async (req, res) => {
       );
     }
 
+    if (type && type !== 'All') {
+      list = list.filter(s => s.type === type);
+    }
+
     if (stream && stream !== 'All') {
       list = list.filter(s => 
-        s.applicableStreams.includes('All') || s.applicableStreams.includes(stream)
+        (s.applicableStreams || []).includes('All') || (s.applicableStreams || []).includes(stream)
       );
     }
 

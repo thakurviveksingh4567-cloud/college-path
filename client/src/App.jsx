@@ -1,31 +1,37 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SavedCollegesProvider } from './context/SavedCollegesContext';
 import { ComparisonProvider } from './context/ComparisonContext';
 
-// Components
+// Always-visible shell components
 import { DemoBanner } from './components/DemoBanner';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ComparisonDrawer } from './components/ComparisonDrawer';
 import { AuthModal } from './components/AuthModal';
-
-// Pages
 import { HomePage } from './pages/HomePage';
-import { CollegeExplorerPage } from './pages/CollegeExplorerPage';
-import { CollegeDetailPage } from './pages/CollegeDetailPage';
-import { PredictorPage } from './pages/PredictorPage';
-import { ComparePage } from './pages/ComparePage';
-import { ScholarshipsPage } from './pages/ScholarshipsPage';
-import { AdmissionCalendarPage } from './pages/AdmissionCalendarPage';
-import { StudentDashboardPage } from './pages/StudentDashboardPage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { NotFoundPage } from './pages/NotFoundPage';
 
-// Scroll to top on page change
+// Lazy-loaded route pages for optimal code-splitting & bundle size
+const CollegeExplorerPage = lazy(() => import('./pages/CollegeExplorerPage').then(m => ({ default: m.CollegeExplorerPage })));
+const CollegeDetailPage = lazy(() => import('./pages/CollegeDetailPage').then(m => ({ default: m.CollegeDetailPage })));
+const PredictorPage = lazy(() => import('./pages/PredictorPage').then(m => ({ default: m.PredictorPage })));
+const ComparePage = lazy(() => import('./pages/ComparePage').then(m => ({ default: m.ComparePage })));
+const ScholarshipsPage = lazy(() => import('./pages/ScholarshipsPage').then(m => ({ default: m.ScholarshipsPage })));
+const AdmissionCalendarPage = lazy(() => import('./pages/AdmissionCalendarPage').then(m => ({ default: m.AdmissionCalendarPage })));
+const StudentDashboardPage = lazy(() => import('./pages/StudentDashboardPage').then(m => ({ default: m.StudentDashboardPage })));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then(m => ({ default: m.RegisterPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+
+const PageLoader = () => (
+  <div className="max-w-7xl mx-auto px-4 py-16 text-center space-y-3">
+    <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+    <p className="text-xs font-semibold text-slate-500">Loading page...</p>
+  </div>
+);
+
 const ScrollToTop = () => {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -34,7 +40,6 @@ const ScrollToTop = () => {
   return null;
 };
 
-// Global Toast Banner
 const ToastAlert = () => {
   const { toastMessage } = useAuth();
   if (!toastMessage) return null;
@@ -64,22 +69,24 @@ export function AppContent() {
       <ToastAlert />
       <DemoBanner />
       <Navbar />
-      
+
       <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/colleges" element={<CollegeExplorerPage />} />
-          <Route path="/colleges/:slug" element={<CollegeDetailPage />} />
-          <Route path="/predictor" element={<PredictorPage />} />
-          <Route path="/compare" element={<ComparePage />} />
-          <Route path="/scholarships" element={<ScholarshipsPage />} />
-          <Route path="/calendar" element={<AdmissionCalendarPage />} />
-          <Route path="/dashboard" element={<StudentDashboardPage />} />
-          <Route path="/admin" element={<AdminDashboardPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/colleges" element={<CollegeExplorerPage />} />
+            <Route path="/colleges/:slug" element={<CollegeDetailPage />} />
+            <Route path="/predictor" element={<PredictorPage />} />
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/scholarships" element={<ScholarshipsPage />} />
+            <Route path="/calendar" element={<AdmissionCalendarPage />} />
+            <Route path="/dashboard" element={<StudentDashboardPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </main>
 
       <ComparisonDrawer />

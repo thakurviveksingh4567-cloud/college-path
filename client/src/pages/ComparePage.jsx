@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useComparison } from '../context/ComparisonContext';
+import { collegeAPI } from '../services/api';
 import { SAMPLE_COLLEGES } from '../data/mockData';
 import { 
   Scale, 
@@ -39,9 +40,18 @@ export const ComparePage = () => {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [customLabel, setCustomLabel] = useState('');
   const [showSavedList, setShowSavedList] = useState(false);
+  const [catalogColleges, setCatalogColleges] = useState(SAMPLE_COLLEGES);
+
+  useEffect(() => {
+    collegeAPI.getColleges({ limit: 50 }).then(res => {
+      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        setCatalogColleges(res.data);
+      }
+    }).catch(() => {});
+  }, []);
 
   // Available colleges to add that aren't already selected
-  const availableToAdd = SAMPLE_COLLEGES.filter(
+  const availableToAdd = catalogColleges.filter(
     sc => !comparedColleges.some(c => (c.slug || c.collegeId || c._id) === sc.slug)
   );
 
@@ -371,7 +381,7 @@ export const ComparePage = () => {
                         ) : 'Not Ranked'}
                       </div>
                       <span className="text-[11px] text-slate-500 block mt-1">
-                        NAAC: <strong>{col.accreditation?.naacGrade || 'A+'}</strong>
+                        NAAC: <strong>{col.accreditation?.naacGrade || col.accreditationDetails?.naacGrade || 'Not Available'}</strong>
                       </span>
                     </td>
                   ))}
@@ -404,11 +414,11 @@ export const ComparePage = () => {
                 <tr>
                   <td className="p-4 sm:px-6 font-bold text-slate-600 bg-slate-50/50">Annual Tuition Fee</td>
                   {comparedColleges.map((col, idx) => {
-                    const fee = col.courses?.[0]?.tuitionFeePerYear || col.tuitionFeePerYear;
+                    const fee = col.courses?.[0]?.tuitionFeePerYear ?? col.tuitionFeePerYear;
                     return (
                       <td key={idx} className="p-4 border-l border-slate-100">
                         <span className="text-sm font-extrabold text-navy-900">
-                          {typeof fee === 'number' ? `₹${fee.toLocaleString('en-IN')}` : fee}
+                          {typeof fee === 'number' ? `₹${fee.toLocaleString('en-IN')}` : (fee || 'Not Available')}
                         </span>
                         <span className="text-[10px] text-slate-400 block">per academic year</span>
                       </td>
@@ -422,7 +432,7 @@ export const ComparePage = () => {
                   <td className="p-4 sm:px-6 font-bold text-slate-600 bg-slate-50/50">Hostel & Living Expenses</td>
                   {comparedColleges.map((col, idx) => {
                     const hasHostel = col.hostelFacilities?.available !== false;
-                    const hFee = col.hostelFacilities?.feePerYear || col.hostelFeePerYear || 0;
+                    const hFee = col.hostelFacilities?.feePerYear ?? col.hostelFeePerYear ?? 0;
                     return (
                       <td key={idx} className="p-4 border-l border-slate-100">
                         {hasHostel && hFee > 0 ? (
@@ -433,7 +443,7 @@ export const ComparePage = () => {
                             <span className="text-[10px] text-slate-400 block">per year (Mess {col.hostelFacilities?.messIncluded ? 'Included' : 'Extra'})</span>
                           </>
                         ) : (
-                          <span className="text-slate-400 font-medium">Day Scholar Only / Not Provided</span>
+                          <span className="text-slate-400 font-medium">Not Available</span>
                         )}
                       </td>
                     );
@@ -445,15 +455,21 @@ export const ComparePage = () => {
                 <tr className="bg-blue-50/40">
                   <td className="p-4 sm:px-6 font-bold text-blue-900">4-Year Total Estimated Cost</td>
                   {comparedColleges.map((col, idx) => {
-                    const tFee = col.courses?.[0]?.tuitionFeePerYear || (typeof col.tuitionFeePerYear === 'number' ? col.tuitionFeePerYear : 150000);
-                    const hFee = col.hostelFacilities?.feePerYear || 35000;
-                    const total4Yr = (Number(tFee) + Number(hFee)) * 4;
+                    const tFee = col.courses?.[0]?.tuitionFeePerYear ?? (typeof col.tuitionFeePerYear === 'number' ? col.tuitionFeePerYear : null);
+                    const hFee = col.hostelFacilities?.feePerYear ?? (typeof col.hostelFeePerYear === 'number' ? col.hostelFeePerYear : 0);
+                    const total4Yr = typeof tFee === 'number' ? (Number(tFee) + Number(hFee)) * 4 : null;
                     return (
                       <td key={idx} className="p-4 border-l border-slate-200">
-                        <span className="text-sm font-extrabold text-blue-700">
-                          ₹{(total4Yr / 100000).toFixed(2)} Lakhs
-                        </span>
-                        <span className="text-[10px] text-slate-500 block">(Tuition + Hostel x 4 Years)</span>
+                        {total4Yr !== null ? (
+                          <>
+                            <span className="text-sm font-extrabold text-blue-700">
+                              ₹{(total4Yr / 100000).toFixed(2)} Lakhs
+                            </span>
+                            <span className="text-[10px] text-slate-500 block">(Tuition + Available Hostel x 4 Years)</span>
+                          </>
+                        ) : (
+                          <span className="text-slate-500 font-semibold">Not Available (Fees Pending)</span>
+                        )}
                       </td>
                     );
                   })}
@@ -499,11 +515,15 @@ export const ComparePage = () => {
                   {comparedColleges.map((col, idx) => (
                     <td key={idx} className="p-4 border-l border-slate-100">
                       <div className="flex flex-wrap gap-1">
-                        {(col.placements?.topRecruiters || ['Google', 'Microsoft', 'Amazon', 'TCS']).map((rec, i) => (
-                          <span key={i} className="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.5 rounded font-medium">
-                            {rec}
-                          </span>
-                        ))}
+                        {col.placements?.topRecruiters && col.placements.topRecruiters.length > 0 ? (
+                          col.placements.topRecruiters.map((rec, i) => (
+                            <span key={i} className="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.5 rounded font-medium">
+                              {rec}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-slate-400">Not Reported</span>
+                        )}
                       </div>
                     </td>
                   ))}
@@ -545,18 +565,18 @@ export const ComparePage = () => {
                   <td className="p-4 sm:px-6 font-bold text-slate-600 bg-slate-50/50">Admission Criteria & Exams</td>
                   {comparedColleges.map((col, idx) => {
                     const primaryCourse = col.courses?.[0];
-                    const minPct = primaryCourse?.minClass12Percentage || 60;
-                    const exams = primaryCourse?.acceptedExams?.map(e => e.examName).join(', ') || 'JEE / CUET / Merit';
+                    const minPct = primaryCourse?.minClass12Percentage;
+                    const exams = primaryCourse?.acceptedExams?.map(e => e.examName).join(', ') || (col.entranceExams?.length ? col.entranceExams.join(', ') : null);
                     return (
                       <td key={idx} className="p-4 border-l border-slate-100 space-y-1">
                         <div>
                           <span className="text-[10px] text-slate-400 block">Class 12 Minimum:</span>
-                          <strong className="text-navy-900">{minPct}% in 12th Board</strong>
+                          <strong className="text-navy-900">{minPct ? `${minPct}% in 12th Board` : 'Not Specified'}</strong>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-400 block">Accepted Entrance Exams:</span>
                           <span className="bg-blue-50 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded inline-block mt-0.5">
-                            {exams}
+                            {exams || 'Check Official Portal'}
                           </span>
                         </div>
                       </td>
